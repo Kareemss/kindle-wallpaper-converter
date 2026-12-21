@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kindle Wallpaper Converter</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #1c2523; background: #f4f4ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { width: min(100% - 2rem, 63rem); margin: 0 auto; padding: clamp(1.5rem, 5vw, 4.5rem) 0 3rem; }
+  .device { color: #426059; font-size: .8rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { margin: .35rem 0 .15rem; line-height: 1.1; letter-spacing: -.037em; font-size: clamp(2.15rem, 6vw, 3.4rem); }
+  h2 { margin: 0 0 .9rem; font-size: 1.16rem; }
+  p { margin: .45rem 0; }
+  header p { color: #46534f; }
+  .layout { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, .93fr); gap: 1.4rem; align-items: start; margin-top: 1.7rem; }
+  section { background: #fff; border: 1px solid #dce2de; border-radius: 1.1rem; padding: clamp(1rem, 3vw, 1.45rem); }
+  #drop { display: block; padding: 1.1rem; border: 1px dashed #829b93; border-radius: .7rem; background: #f0f5f2; cursor: pointer; }
+  #drop.active { background: #deebe4; border-color: #2a574a; }
+  #drop span { display: block; margin-bottom: .55rem; font-weight: 650; }
+  #file { max-width: 100%; }
+  fieldset { border: 0; padding: 0; margin: 1.15rem 0; min-width: 0; }
+  fieldset:disabled { opacity: .58; }
+  .row { display: grid; gap: .3rem; margin: 0 0 .95rem; }
+  label { font-size: .94rem; font-weight: 650; }
+  select, button { min-height: 2.65rem; border-radius: .55rem; font: inherit; }
+  select { width: 100%; color: inherit; border: 1px solid #a1afa9; background: #fff; padding: .35rem .6rem; }
+  input[type="range"] { width: 100%; margin: .2rem 0; accent-color: #285a4a; }
+  button { width: 100%; color: #fff; background: #285a4a; border: 0; cursor: pointer; font-weight: 700; padding: .55rem 1rem; }
+  button:hover:not(:disabled) { background: #1d473a; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid #418677; outline-offset: 3px; }
+  .hint, #status { color: #4d5b56; font-size: .88rem; overflow-wrap: anywhere; }
+  #status { min-height: 1.4rem; margin: .6rem 0 0; }
+  #status.error { color: #a12626; }
+  .frame { display: grid; place-items: center; background: #e8eeea; border-radius: .8rem; padding: .9rem; }
+  .sheet { width: min(100%, 21rem); aspect-ratio: 1264 / 1680; background: #fff; box-shadow: 0 3px 12px #15291e22; position: relative; display: grid; place-items: center; overflow: hidden; }
+  #preview { display: block; width: 100%; height: auto; }
+  [hidden] { display: none !important; }
+  .empty { padding: 1rem; text-align: center; color: #54625e; }
+  footer { margin-top: 1.2rem; color: #4d5b56; font-size: .9rem; }
+  @media (max-width: 650px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="device">Kindle Paperwhite · 12th generation</div>
+    <h1>Wallpaper converter</h1>
+    <p>Turn a photo or illustration into a 1264 × 1680 PNG for your Kindle.</p>
+  </header>
+
+  <div class="layout">
+    <section aria-labelledby="settings-title">
+      <h2 id="settings-title">Image settings</h2>
+      <label id="drop" for="file">
+        <span>Choose an image or drop it here</span>
+        <input id="file" type="file" accept="image/*,.heic,.heif">
+      </label>
+      <fieldset id="settings" aria-label="Wallpaper options" disabled>
+        <div class="row">
+          <label for="layout">Fit</label>
+          <select id="layout">
+            <option value="fill">Fill screen · crop the edges</option>
+            <option value="fit">Keep the whole image · white margins</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="tones">Tones</label>
+          <select id="tones">
+            <option value="gray">Grayscale · best for photos</option>
+            <option value="eink">16 shades of gray</option>
+            <option value="binary">Pure black and white · best for line art</option>
+          </select>
+        </div>
+        <div class="row">
+          <label id="tone-label" for="tone">Contrast <output id="tone-value" for="tone">0</output></label>
+          <input id="tone" type="range" min="-85" max="85" value="0">
+        </div>
+        <div class="row" id="pan-row" hidden>
+          <label id="pan-label" for="pan">Crop position</label>
+          <input id="pan" type="range" min="0" max="100" value="50">
+        </div>
+      </fieldset>
+      <button id="download" type="button" disabled>Download Kindle PNG</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="preview-title">
+      <h2 id="preview-title">Preview</h2>
+      <div class="frame">
+        <div class="sheet">
+          <div id="placeholder" class="empty">Choose an image to see how it will fit.</div>
+          <canvas id="preview" width="1264" height="1680" role="img" aria-label="Kindle wallpaper preview" hidden></canvas>
+        </div>
+      </div>
+      <p class="hint">1264 × 1680 px · portrait PNG</p>
+    </section>
+  </div>
+  <footer>Works offline. Copy the exported PNG to your Kindle’s <code>/mnt/us/screensavers</code> folder.</footer>
+</main>
+<script>
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const controls = {
+    file: byId('file'), drop: byId('drop'), settings: byId('settings'),
+    layout: byId('layout'), tones: byId('tones'), tone: byId('tone'),
+    toneLabel: byId('tone-label'), toneValue: byId('tone-value'),
+    pan: byId('pan'), panRow: byId('pan-row'), panLabel: byId('pan-label'),
+    download: byId('download'), status: byId('status'), placeholder: byId('placeholder')
+  };
+  const canvas = byId('preview');
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  let original = null;
+  let baseName = '';
+  let requestNumber = 0;
+  let frameId = 0;
+
+  function geometry(sourceWidth, sourceHeight, width, height, fill, pan) {
+    const factor = (fill ? Math.max : Math.min)(width / sourceWidth, height / sourceHeight);
+    const drawnWidth = sourceWidth * factor;
+    const drawnHeight = sourceHeight * factor;
+    const extraX = width - drawnWidth;
+    const extraY = height - drawnHeight;
+    return {
+      x: extraX * (fill && extraX < 0 ? pan : 0.5),
+      y: extraY * (fill && extraY < 0 ? pan : 0.5),
+      width: drawnWidth, height: drawnHeight,
+      axis: fill && extraX < -1 ? 'horizontal' : fill && extraY < -1 ? 'vertical' : ''
+    };
+  }
+
+  function applyTones(bytes, mode, adjustment) {
+    // In line-art mode the slider sets the dividing shade instead of contrast.
+    const contrast = (259 * (adjustment + 255)) / (255 * (259 - adjustment));
+    for (let i = 0; i < bytes.length; i += 4) {
+      const luminance = 0.2126 * bytes[i] + 0.7152 * bytes[i + 1] + 0.0722 * bytes[i + 2];
+      let gray;
+      if (mode === 'binary') {
+        gray = luminance < 128 + adjustment ? 0 : 255;
+      } else {
+        gray = Math.max(0, Math.min(255, 128 + (luminance - 128) * contrast));
+        if (mode === 'eink') gray = Math.round(gray / 17) * 17;
+      }
+      bytes[i] = bytes[i + 1] = bytes[i + 2] = gray;
+    }
+  }
+
+  function render() {
+    frameId = 0;
+    if (!original) return;
+    const { width, height } = canvas;
+    const place = geometry(original.naturalWidth, original.naturalHeight, width, height,
+      controls.layout.value === 'fill', Number(controls.pan.value) / 100);
+    controls.panRow.hidden = !place.axis;
+    controls.panLabel.textContent = place.axis === 'horizontal' ? 'Crop position · left to right' : 'Crop position · top to bottom';
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(original, place.x, place.y, place.width, place.height);
+    const left = Math.max(0, Math.floor(place.x));
+    const top = Math.max(0, Math.floor(place.y));
+    const right = Math.min(width, Math.ceil(place.x + place.width));
+    const bottom = Math.min(height, Math.ceil(place.y + place.height));
+    const image = ctx.getImageData(left, top, right - left, bottom - top);
+    applyTones(image.data, controls.tones.value, Number(controls.tone.value));
+    ctx.putImageData(image, left, top);
+  }
+
+  function scheduleRender() {
+    controls.toneLabel.firstChild.textContent = controls.tones.value === 'binary' ? 'Threshold ' : 'Contrast ';
+    controls.toneValue.textContent = controls.tone.value;
+    if (!frameId) frameId = requestAnimationFrame(render);
+  }
+
+  function message(text, error = false) {
+    controls.status.textContent = text;
+    controls.status.classList.toggle('error', error);
+  }
+
+  function load(file) {
+    if (!file) return;
+    const currentRequest = ++requestNumber;
+    original = null;
+    canvas.hidden = true;
+    controls.placeholder.hidden = false;
+    controls.settings.disabled = controls.download.disabled = true;
+    message('Opening image…');
+    const url = URL.createObjectURL(file);
+    const candidate = new Image();
+    candidate.onload = () => {
+      URL.revokeObjectURL(url);
+      if (currentRequest !== requestNumber) return;
+      original = candidate;
+      baseName = file.name.replace(/\.[^.]+$/, '') || 'wallpaper';
+      controls.pan.value = '50';
+      controls.settings.disabled = controls.download.disabled = false;
+      controls.placeholder.hidden = true;
+      canvas.hidden = false;
+      message(file.name + ' · ' + candidate.naturalWidth + ' × ' + candidate.naturalHeight);
+      scheduleRender();
+    };
+    candidate.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (currentRequest !== requestNumber) return;
+      message('This browser could not open that image. Try a JPEG, PNG, or WebP copy.', true);
+    };
+    candidate.src = url;
+  }
+
+  controls.file.addEventListener('change', () => load(controls.file.files[0]));
+  controls.drop.addEventListener('dragover', event => {
+    event.preventDefault();
+    controls.drop.classList.add('active');
+  });
+  controls.drop.addEventListener('dragleave', () => controls.drop.classList.remove('active'));
+  controls.drop.addEventListener('drop', event => {
+    event.preventDefault();
+    controls.drop.classList.remove('active');
+    load(event.dataTransfer.files[0]);
+  });
+  for (const control of [controls.layout, controls.tones, controls.tone, controls.pan]) {
+    control.addEventListener('input', scheduleRender);
+  }
+  controls.download.addEventListener('click', () => {
+    if (!original) return;
+    if (frameId) cancelAnimationFrame(frameId);
+    render();
+    const name = baseName + '-kindle.png';
+    canvas.toBlob(blob => {
+      if (!blob) return message('Could not create the PNG. Try opening the image again.', true);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message('Saved ' + name);
+    }, 'image/png');
+  });
+</script>
+</body>
+</html>
