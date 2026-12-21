@@ -25,8 +25,10 @@
   fieldset:disabled { opacity: .58; }
   .row { display: grid; gap: .3rem; margin: 0 0 .95rem; }
   label { font-size: .94rem; font-weight: 650; }
-  select, button { min-height: 2.65rem; border-radius: .55rem; font: inherit; }
-  select { width: 100%; color: inherit; border: 1px solid #a1afa9; background: #fff; padding: .35rem .6rem; }
+  select, input[type="number"], button { min-height: 2.65rem; border-radius: .55rem; font: inherit; }
+  select, input[type="number"] { width: 100%; min-width: 0; color: inherit; border: 1px solid #a1afa9; background: #fff; padding: .35rem .6rem; }
+  .dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .error { color: #a12626; font-size: .88rem; }
   input[type="range"] { width: 100%; margin: .2rem 0; accent-color: #285a4a; }
   button { width: 100%; color: #fff; background: #285a4a; border: 0; cursor: pointer; font-weight: 700; padding: .55rem 1rem; }
   button:hover:not(:disabled) { background: #1d473a; }
@@ -36,7 +38,7 @@
   #status { min-height: 1.4rem; margin: .6rem 0 0; }
   #status.error { color: #a12626; }
   .frame { display: grid; place-items: center; background: #e8eeea; border-radius: .8rem; padding: .9rem; }
-  .sheet { width: min(100%, 21rem); aspect-ratio: 1264 / 1680; background: #fff; box-shadow: 0 3px 12px #15291e22; position: relative; display: grid; place-items: center; overflow: hidden; }
+  .sheet { width: min(100%, 21rem, var(--preview-width, 21rem)); aspect-ratio: 1272 / 1696; background: #fff; box-shadow: 0 3px 12px #15291e22; position: relative; display: grid; place-items: center; overflow: hidden; }
   #preview { display: block; width: 100%; height: auto; }
   [hidden] { display: none !important; }
   .empty { padding: 1rem; text-align: center; color: #54625e; }
@@ -47,14 +49,53 @@
 <body>
 <main>
   <header>
-    <div class="device">Kindle Paperwhite · 12th generation</div>
+    <div class="device">Kindle · KOReader</div>
     <h1>Wallpaper converter</h1>
-    <p>Turn a photo or illustration into a 1264 × 1680 PNG for your Kindle.</p>
+    <p>Turn a photo or illustration into a PNG that fits your Kindle.</p>
   </header>
 
   <div class="layout">
     <section aria-labelledby="settings-title">
       <h2 id="settings-title">Image settings</h2>
+      <div class="row">
+        <label for="device">Kindle model</label>
+        <select id="device">
+          <optgroup label="Paperwhite">
+            <option value="1272x1696" selected>Paperwhite (12th gen, 2024) · 1272 × 1696</option>
+            <option value="1236x1648">Paperwhite (11th gen, 2021) · 1236 × 1648</option>
+            <option value="1072x1448">Paperwhite (7th or 10th gen, 2015 or 2018) · 1072 × 1448</option>
+            <option value="758x1024">Paperwhite (2012 or 2013) · 758 × 1024</option>
+          </optgroup>
+          <optgroup label="Basic and classic">
+            <option value="1072x1448">Kindle Basic (2022 or 2024) · 1072 × 1448</option>
+            <option value="600x800">Kindle Basic (2014, 2016 or 2019), Touch, Keyboard, Kindle 1–5 · 600 × 800</option>
+            <option value="824x1200">Kindle DX / DX Graphite · 824 × 1200</option>
+          </optgroup>
+          <optgroup label="Oasis and Voyage">
+            <option value="1264x1680">Kindle Oasis (2017 or 2019) · 1264 × 1680</option>
+            <option value="1072x1448">Kindle Oasis (2016) or Voyage · 1072 × 1448</option>
+          </optgroup>
+          <optgroup label="Colorsoft and Scribe">
+            <option value="1272x1696">Kindle Colorsoft (7-inch) · 1272 × 1696</option>
+            <option value="1860x2480">Kindle Scribe (2022 or 2024) · 1860 × 2480</option>
+            <option value="1986x2648">Kindle Scribe (11-inch, 2025) or Scribe Colorsoft · 1986 × 2648</option>
+          </optgroup>
+          <option value="custom">Custom dimensions</option>
+        </select>
+      </div>
+      <div id="custom" hidden>
+        <div class="dimensions">
+          <div class="row">
+            <label for="width">Width (px)</label>
+            <input id="width" type="number" min="1" max="4096" step="1" inputmode="numeric" value="1272" aria-describedby="size-error">
+          </div>
+          <div class="row">
+            <label for="height">Height (px)</label>
+            <input id="height" type="number" min="1" max="4096" step="1" inputmode="numeric" value="1696" aria-describedby="size-error">
+          </div>
+        </div>
+        <p id="size-error" class="error" aria-live="polite" hidden></p>
+      </div>
       <label id="drop" for="file">
         <span>Choose an image or drop it here</span>
         <input id="file" type="file" accept="image/*,.heic,.heif">
@@ -91,20 +132,22 @@
     <section aria-labelledby="preview-title">
       <h2 id="preview-title">Preview</h2>
       <div class="frame">
-        <div class="sheet">
+        <div class="sheet" id="sheet">
           <div id="placeholder" class="empty">Choose an image to see how it will fit.</div>
-          <canvas id="preview" width="1264" height="1680" role="img" aria-label="Kindle wallpaper preview" hidden></canvas>
+          <canvas id="preview" width="1272" height="1696" role="img" aria-label="Kindle wallpaper preview" hidden></canvas>
         </div>
       </div>
-      <p class="hint">1264 × 1680 px · portrait PNG</p>
+      <p id="output-size" class="hint" aria-live="polite">1272 × 1696 px · PNG</p>
     </section>
   </div>
-  <footer>Works offline. Copy the exported PNG to your Kindle’s <code>/mnt/us/screensavers</code> folder.</footer>
+  <footer>Works offline. Copy the exported PNG to the folder selected in KOReader’s screensaver settings.</footer>
 </main>
 <script>
   'use strict';
   const byId = id => document.getElementById(id);
   const controls = {
+    device: byId('device'), custom: byId('custom'), width: byId('width'), height: byId('height'),
+    sizeError: byId('size-error'), outputSize: byId('output-size'), sheet: byId('sheet'),
     file: byId('file'), drop: byId('drop'), settings: byId('settings'),
     layout: byId('layout'), tones: byId('tones'), tone: byId('tone'),
     toneLabel: byId('tone-label'), toneValue: byId('tone-value'),
@@ -117,6 +160,30 @@
   let baseName = '';
   let requestNumber = 0;
   let frameId = 0;
+  let size = null;
+
+  function updateSize() {
+    const custom = controls.device.value === 'custom';
+    controls.custom.hidden = !custom;
+    const [width, height] = custom
+      ? [controls.width.valueAsNumber, controls.height.valueAsNumber]
+      : controls.device.value.split('x').map(Number);
+    const valid = [width, height].every(value => Number.isInteger(value) && value >= 1 && value <= 4096);
+    size = valid ? { width, height } : null;
+    controls.sizeError.hidden = valid;
+    controls.sizeError.textContent = valid ? '' : 'Enter a whole number between 1 and 4096 for each dimension.';
+    controls.download.disabled = !original || !size;
+    canvas.hidden = !original || !size;
+    controls.placeholder.hidden = !canvas.hidden;
+    controls.placeholder.textContent = !size ? 'Enter a valid size to preview your wallpaper.' : 'Choose an image to see how it will fit.';
+    controls.outputSize.textContent = valid ? width + ' × ' + height + ' px · PNG' : 'Choose a valid output size';
+    if (!size) return;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    controls.sheet.style.aspectRatio = width + ' / ' + height;
+    controls.sheet.style.setProperty('--preview-width', (448 * width / height) + 'px');
+    scheduleRender();
+  }
 
   function geometry(sourceWidth, sourceHeight, width, height, fill, pan) {
     const factor = (fill ? Math.max : Math.min)(width / sourceWidth, height / sourceHeight);
@@ -150,7 +217,7 @@
 
   function render() {
     frameId = 0;
-    if (!original) return;
+    if (!original || !size) return;
     const { width, height } = canvas;
     const place = geometry(original.naturalWidth, original.naturalHeight, width, height,
       controls.layout.value === 'fill', Number(controls.pan.value) / 100);
@@ -184,9 +251,8 @@
     if (!file) return;
     const currentRequest = ++requestNumber;
     original = null;
-    canvas.hidden = true;
-    controls.placeholder.hidden = false;
-    controls.settings.disabled = controls.download.disabled = true;
+    controls.settings.disabled = true;
+    updateSize();
     message('Opening image…');
     const url = URL.createObjectURL(file);
     const candidate = new Image();
@@ -196,11 +262,9 @@
       original = candidate;
       baseName = file.name.replace(/\.[^.]+$/, '') || 'wallpaper';
       controls.pan.value = '50';
-      controls.settings.disabled = controls.download.disabled = false;
-      controls.placeholder.hidden = true;
-      canvas.hidden = false;
+      controls.settings.disabled = false;
       message(file.name + ' · ' + candidate.naturalWidth + ' × ' + candidate.naturalHeight);
-      scheduleRender();
+      updateSize();
     };
     candidate.onerror = () => {
       URL.revokeObjectURL(url);
@@ -224,8 +288,11 @@
   for (const control of [controls.layout, controls.tones, controls.tone, controls.pan]) {
     control.addEventListener('input', scheduleRender);
   }
+  controls.device.addEventListener('change', updateSize);
+  controls.width.addEventListener('input', updateSize);
+  controls.height.addEventListener('input', updateSize);
   controls.download.addEventListener('click', () => {
-    if (!original) return;
+    if (!original || !size) return;
     if (frameId) cancelAnimationFrame(frameId);
     render();
     const name = baseName + '-kindle.png';
@@ -242,6 +309,7 @@
       message('Saved ' + name);
     }, 'image/png');
   });
+  updateSize();
 </script>
 </body>
 </html>
